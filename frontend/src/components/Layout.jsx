@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { fetchInstrumente } from "../api.js";
+import { fetchInstrumente, updateInstrument } from "../api.js";
+import {
+  getTutorialsForInstrument,
+  loadProgressMap,
+  saveProgressMap,
+} from "../data/tutorialsData.js";
 import styles from "./Layout.module.css";
 
 function temaInitiala() {
@@ -39,6 +44,7 @@ const PIANO_KEYS = [
 export default function Layout() {
   const [tema, setTema] = useState(temaInitiala);
   const [instrumente, setInstrumente] = useState([]);
+  const [progressMap, setProgressMap] = useState(loadProgressMap);
 
   useEffect(() => {
     let ignore = false;
@@ -51,6 +57,36 @@ export default function Layout() {
       ignore = true;
     };
   }, []);
+
+  // Bifarea/debifarea unui tutorial video actualizează progresul și sincronizează statusul instrumentului pe server
+  async function toggleVideoLesson(instrument, lessonKey) {
+    const lessons = getTutorialsForInstrument(instrument);
+    const currentCompleted = progressMap[instrument.id] || [];
+    const exists = currentCompleted.includes(lessonKey);
+
+    const updatedCompleted = exists
+      ? currentCompleted.filter((k) => k !== lessonKey)
+      : [...currentCompleted, lessonKey];
+
+    const nextMap = { ...progressMap, [instrument.id]: updatedCompleted };
+    setProgressMap(nextMap);
+    saveProgressMap(nextMap);
+
+    // Dacă toate cele 5 tutoriale sunt bifate -> instrumentul devine automat invatat: true
+    const allCompleted = updatedCompleted.length >= lessons.length;
+    if (instrument.invatat !== allCompleted) {
+      try {
+        const actualizat = await updateInstrument(instrument.id, {
+          invatat: allCompleted,
+        });
+        setInstrumente((prev) =>
+          prev.map((inst) => (inst.id === instrument.id ? actualizat : inst))
+        );
+      } catch {
+        // Păstrăm progresul local chiar dacă serverul are o eroare temporară
+      }
+    }
+  }
 
   function navClass({ isActive }) {
     return isActive ? `${styles.link} ${styles.active}` : styles.link;
@@ -80,6 +116,9 @@ export default function Layout() {
             <nav className={styles.nav} data-testid="nav">
               <NavLink to="/" end className={navClass}>
                 Instruments
+              </NavLink>
+              <NavLink to="/tutoriale" className={navClass}>
+                Tutorials
               </NavLink>
               <NavLink to="/despre" className={navClass}>
                 About
@@ -184,7 +223,14 @@ export default function Layout() {
       </header>
 
       <main className={styles.main}>
-        <Outlet context={[instrumente, setInstrumente]} />
+        <Outlet
+          context={{
+            instrumente,
+            setInstrumente,
+            progressMap,
+            toggleVideoLesson,
+          }}
+        />
       </main>
 
       <footer className={styles.footer}>

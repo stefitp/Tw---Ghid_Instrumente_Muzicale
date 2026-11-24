@@ -11,7 +11,7 @@ import {
 import styles from "./InstrumentePage.module.css";
 
 export default function InstrumentePage() {
-  const [instrumente, setInstrumente] = useOutletContext();
+  const { instrumente, setInstrumente } = useOutletContext();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 

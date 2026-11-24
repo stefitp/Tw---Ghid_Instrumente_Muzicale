@@ -1,5 +1,5 @@
 .detail {
-  max-width: 680px;
+  max-width: 760px;
   margin: 0 auto;
 }
 
@@ -48,6 +48,92 @@
 .doneTitle {
   text-decoration: line-through;
   color: var(--muted) !important;
+}
+
+.progressBox {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.progressTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.progressLabel {
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.progressValue {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+
+.progressTrack {
+  height: 9px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.progressFill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b, #10b981);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.miniLessons {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 18px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lessonDone,
+.lessonPending {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 0.88rem;
+}
+
+.lessonDone {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.lessonPending {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.duration {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tutorialsBtn {
+  display: inline-block;
+  text-decoration: none;
+  text-align: center;
+  color: #ffffff !important;
 }
 
 .fields {

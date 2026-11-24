@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useOutletContext, useParams } from "react-router-dom";
 import { fetchInstrument } from "../api.js";
 import { ETICHETE_FAMILIE } from "../constants.js";
+import { getTutorialsForInstrument } from "../data/tutorialsData.js";
 import styles from "./InstrumentDetaliuPage.module.css";
 
 function getIconita(instrument) {
@@ -16,6 +17,7 @@ function getIconita(instrument) {
 
 export default function InstrumentDetaliuPage() {
   const { id } = useParams();
+  const { progressMap } = useOutletContext();
   const [instrument, setInstrument] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -67,6 +69,11 @@ export default function InstrumentDetaliuPage() {
     );
   }
 
+  const lessons = getTutorialsForInstrument(instrument);
+  const completedKeys = progressMap[instrument.id] || [];
+  const completedCount = instrument.invatat ? lessons.length : completedKeys.length;
+  const percent = Math.round((completedCount / lessons.length) * 100);
+
   return (
     <section className={`panel ${styles.detail}`} data-testid="detail">
       <Link to="/" className={styles.backLink}>
@@ -88,6 +95,42 @@ export default function InstrumentDetaliuPage() {
             {ETICHETE_FAMILIE[instrument.familie] || instrument.familie}
           </span>
         </div>
+      </div>
+
+      {/* Secțiunea nouă: Progresul de învățare al acestui instrument */}
+      <div className={styles.progressBox}>
+        <div className={styles.progressTop}>
+          <span className={styles.progressLabel}>Learning Progress</span>
+          <span className={styles.progressValue}>
+            {completedCount} / {lessons.length} tutorials ({percent}%)
+          </span>
+        </div>
+
+        <div className={styles.progressTrack}>
+          <div
+            className={styles.progressFill}
+            style={{ width: `${percent}%` }}
+          ></div>
+        </div>
+
+        <ul className={styles.miniLessons}>
+          {lessons.map((lesson) => {
+            const isDone = instrument.invatat || completedKeys.includes(lesson.key);
+            return (
+              <li key={lesson.key} className={isDone ? styles.lessonDone : styles.lessonPending}>
+                <span>{isDone ? "✅" : "⏳"} {lesson.title}</span>
+                <span className={styles.duration}>{lesson.duration}</span>
+              </li>
+            );
+          })}
+        </ul>
+
+        <Link
+          to={`/tutoriale?instrument=${instrument.id}`}
+          className={`btn ${styles.tutorialsBtn}`}
+        >
+          Open Video Tutorials ({lessons.length} lessons) &rarr;
+        </Link>
       </div>
 
       <dl className={styles.fields}>
