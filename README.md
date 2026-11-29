@@ -181,3 +181,26 @@ Multi-page Single Page Application powered by React Router (`/` for the instrume
 | S8-R6 | `data-testid` attributes from tables 7.3 and 8.2; detail route `/<resource>/:id` | `Layout.jsx`, `InstrumentCard.jsx`, `InstrumentDetaliuPage.jsx`, `NotFoundPage.jsx` | `querySelector` in the console |
 | S8-R7 | README Stage 8 section + AI log | `README.md`, `ai-log/etapa-08.md` | read |
 | S8-R8 | commit `"Stage 8"` pushed | link to the commit | commit history |
+
+
+## Stage 9: own backend
+`json-server` is gone. The API is an Express server in `backend/`, with REST routes (`/instrumente`), server-side validation, centralized error handling, and CORS enabled for `http://localhost:5173`. Data is still kept in memory and resets on restart.
+
+## How to run
+
+cd backend && npm install && npm run dev    
+cd frontend && npm install && npm run dev
+
+
+## Verification Table - Stage 8 
+
+| ID | Requirement | Where (permalink) | How to check |
+| :--- | :--- | :--- | :--- |
+| S9-R1 | `npm run dev` in `backend/` starts the API on 3001 | `backend/package.json`, `backend/src/server.js` | run it, open `/health` |
+| S9-R2 | all five routes answer with the right codes | `backend/src/routes/instrumente.js` | curl commands from README |
+| S9-R3 | invalid data returns 400 with a clear message | `backend/src/validation.js` | POST with empty `nume` |
+| S9-R4 | React app works with `json-server` removed | `frontend/package.json`, `frontend/src/api.js` | stop everything but backend |
+| S9-R5 | no CORS errors in the browser console | `backend/src/app.js` (`cors`) | open console |
+| S9-R6 | README Stage 9 section + AI log | `README.md`, `ai-log/etapa-09.md` | read |
+| S9-R7 | commit `"Stage 9"` pushed | link to the commit | commit history |
+
