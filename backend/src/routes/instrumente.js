@@ -1,78 +1,193 @@
+
 import { Router } from "express";
-import { parseId, valideazaInstrument } from "../validation.js";
+import { pool } from "../db.js";
+import {
+  parseId,
+  valideazaInstrument,
+} from "../validation.js";
 
 const router = Router();
 
-// Etapa 9: datele stau în memorie și se pierd la repornire (Etapa 10 le mută în MariaDB)
-let instrumente = [
-  { id: 1, nume: "Classical Guitar", invatat: false, familie: "coarde" },
-  { id: 2, nume: "Acoustic Piano", invatat: true, familie: "coarde" },
-  { id: 3, nume: "Tenor Saxophone", invatat: false, familie: "suflat" },
-  { id: 4, nume: "Acoustic Drum Kit", invatat: false, familie: "percutie" },
-];
-let nextId = 5;
+// Utilizator demo pentru Etapa 10.
+const DEMO_USER_ID = 1;
 
-// Validează :id și găsește elementul, sau răspunde cu 400 / 404
-function gasesteIndex(req, res) {
-  const id = parseId(req.params.id);
-  if (!id) {
-    res.status(400).json({ error: "Id invalid" });
-    return -1;
-  }
+// Interogare comuna pentru instrumente si categorii.
+const SELECT_INSTRUMENT = `
+  SELECT
+    i.id,
+    i.user_id,
+    i.categorie_id,
+    i.nume,
+    i.familie,
+    i.invatat,
+    i.created_at,
+    c.nume AS categorie_nume
+  FROM instrumente i
+  LEFT JOIN categorii c
+    ON c.id = i.categorie_id
+`;
 
-  const index = instrumente.findIndex((inst) => inst.id === id);
-  if (index === -1) {
-    res.status(404).json({ error: "Instrumentul nu există" });
-    return -1;
-  }
+// Convertim BOOLEAN din MariaDB in true/false.
+function mapInstrument(row) {
+  return {
+    ...row,
+    invatat: Boolean(row.invatat),
+  };
+}
 
-  return index;
+// Cauta un instrument dupa ID.
+async function getInstrument(id) {
+  const [rows] = await pool.query(
+    `${SELECT_INSTRUMENT}
+     WHERE i.id = ? AND i.user_id = ?`,
+    [id, DEMO_USER_ID]
+  );
+
+  return rows.length ? mapInstrument(rows[0]) : null;
 }
 
 // GET /instrumente
-router.get("/", (req, res) => {
-  res.json(instrumente);
+router.get("/", async (req, res) => {
+  const [rows] = await pool.query(
+    `${SELECT_INSTRUMENT}
+     WHERE i.user_id = ?
+     ORDER BY i.id`,
+    [DEMO_USER_ID]
+  );
+
+  res.json(rows.map(mapInstrument));
 });
 
 // GET /instrumente/:id
-router.get("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
-  res.json(instrumente[index]);
+router.get("/:id", async (req, res) => {
+  const id = parseId(req.params.id);
+
+  if (!id) {
+    return res.status(400).json({
+      error: "Id invalid",
+    });
+  }
+
+  const instrument = await getInstrument(id);
+
+  if (!instrument) {
+    return res.status(404).json({
+      error: "Instrumentul nu există",
+    });
+  }
+
+  res.json(instrument);
 });
 
 // POST /instrumente
-router.post("/", (req, res) => {
-  const { erori, date } = valideazaInstrument(req.body ?? {});
+router.post("/", async (req, res) => {
+  const { erori, date } = valideazaInstrument(
+    req.body ?? {}
+  );
+
   if (erori.length > 0) {
-    return res.status(400).json({ error: erori.join("; ") });
+    return res.status(400).json({
+      error: erori.join("; "),
+    });
   }
 
-  const instrument = { id: nextId++, ...date };
-  instrumente.push(instrument);
+  const [result] = await pool.query(
+    `INSERT INTO instrumente
+      (user_id, categorie_id, nume, familie, invatat)
+     VALUES (?, ?, ?, ?, ?)`,
+    [
+      DEMO_USER_ID,
+      date.categorie_id,
+      date.nume,
+      date.familie,
+      date.invatat,
+    ]
+  );
+
+  const instrument = await getInstrument(result.insertId);
+
   res.status(201).json(instrument);
 });
 
-// PATCH /instrumente/:id (modificare parțială)
-router.patch("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
+// PATCH /instrumente/:id
+router.patch("/:id", async (req, res) => {
+  const id = parseId(req.params.id);
 
-  const { erori, date } = valideazaInstrument(req.body ?? {}, { partial: true });
-  if (erori.length > 0) {
-    return res.status(400).json({ error: erori.join("; ") });
+  if (!id) {
+    return res.status(400).json({
+      error: "Id invalid",
+    });
   }
 
-  instrumente[index] = { ...instrumente[index], ...date };
-  res.json(instrumente[index]);
+  const instrument = await getInstrument(id);
+
+  if (!instrument) {
+    return res.status(404).json({
+      error: "Instrumentul nu există",
+    });
+  }
+
+  const { erori, date } = valideazaInstrument(
+    req.body ?? {},
+    { partial: true }
+  );
+
+  if (erori.length > 0) {
+    return res.status(400).json({
+      error: erori.join("; "),
+    });
+  }
+
+  const coloane = Object.keys(date);
+
+  if (coloane.length === 0) {
+    return res.status(400).json({
+      error: "Nimic de actualizat",
+    });
+  }
+
+  const set = coloane
+    .map((col) => `${col} = ?`)
+    .join(", ");
+
+  await pool.query(
+    `UPDATE instrumente
+     SET ${set}
+     WHERE id = ? AND user_id = ?`,
+    [
+      ...coloane.map((col) => date[col]),
+      id,
+      DEMO_USER_ID,
+    ]
+  );
+
+  res.json(await getInstrument(id));
 });
 
 // DELETE /instrumente/:id
-router.delete("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
+router.delete("/:id", async (req, res) => {
+  const id = parseId(req.params.id);
 
-  instrumente.splice(index, 1);
+  if (!id) {
+    return res.status(400).json({
+      error: "Id invalid",
+    });
+  }
+
+  const instrument = await getInstrument(id);
+
+  if (!instrument) {
+    return res.status(404).json({
+      error: "Instrumentul nu există",
+    });
+  }
+
+  await pool.query(
+    `DELETE FROM instrumente
+     WHERE id = ? AND user_id = ?`,
+    [id, DEMO_USER_ID]
+  );
+
   res.status(204).end();
 });
 

@@ -1,27 +1,39 @@
+
 import { useState } from "react";
 import { FAMILII } from "../constants.js";
 import styles from "./InstrumentForm.module.css";
 
 const NUME_MAX = 100;
 
-export default function InstrumentForm({ onAdd }) {
+export default function InstrumentForm({
+  onAdd,
+  categorii = [],
+}) {
   const [nume, setNume] = useState("");
   const [familie, setFamilie] = useState("coarde");
+  const [categorieId, setCategorieId] = useState("");
   const [eroare, setEroare] = useState("");
   const [trimite, setTrimite] = useState(false);
 
   function valideaza() {
     const text = nume.trim();
-    if (text === "") return "Instrument name is required.";
+
+    if (text === "") {
+      return "Instrument name is required.";
+    }
+
     if (text.length > NUME_MAX) {
       return `Instrument name must be at most ${NUME_MAX} characters.`;
     }
+
     return "";
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
+
     const mesaj = valideaza();
+
     if (mesaj) {
       setEroare(mesaj);
       return;
@@ -31,9 +43,17 @@ export default function InstrumentForm({ onAdd }) {
     setTrimite(true);
 
     try {
-      await onAdd({ nume: nume.trim(), familie, invatat: false });
+      await onAdd({
+        nume: nume.trim(),
+        familie,
+        invatat: false,
+        categorie_id:
+          categorieId === "" ? null : Number(categorieId),
+      });
+
       setNume("");
       setFamilie("coarde");
+      setCategorieId("");
     } catch (err) {
       setEroare(err.message);
     } finally {
@@ -50,6 +70,7 @@ export default function InstrumentForm({ onAdd }) {
     >
       <label>
         Instrument Name
+
         <input
           type="text"
           value={nume}
@@ -63,6 +84,7 @@ export default function InstrumentForm({ onAdd }) {
 
       <label>
         Family
+
         <select
           value={familie}
           onChange={(e) => setFamilie(e.target.value)}
@@ -76,13 +98,39 @@ export default function InstrumentForm({ onAdd }) {
         </select>
       </label>
 
+      <label>
+        Category
+
+        <select
+          value={categorieId}
+          onChange={(e) => setCategorieId(e.target.value)}
+          data-testid="form-categorie_id"
+        >
+          <option value="">No category</option>
+
+          {categorii.map((categorie) => (
+            <option
+              key={categorie.id}
+              value={categorie.id}
+            >
+              {categorie.nume}
+            </option>
+          ))}
+        </select>
+      </label>
+
       {eroare && (
         <p className="error" data-testid="form-error">
           {eroare}
         </p>
       )}
 
-      <button type="submit" className="btn" disabled={trimite} data-testid="form-submit">
+      <button
+        type="submit"
+        className="btn"
+        disabled={trimite}
+        data-testid="form-submit"
+      >
         {trimite ? "Saving..." : "Add Instrument"}
       </button>
     </form>

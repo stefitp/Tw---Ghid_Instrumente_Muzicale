@@ -1,33 +1,54 @@
+
 import express from "express";
 import cors from "cors";
+
 import instrumenteRouter from "./routes/instrumente.js";
+import categoriiRouter from "./routes/categorii.js";
 
 const app = express();
 
-// CORS: permite cererile din frontendul React (:5173) către backend (:3001)
-app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:5173" }));
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN || "http://localhost:5173",
+  })
+);
 
-// Transformă corpul JSON al cererii în req.body
 app.use(express.json());
 
-// Verificare rapidă că serverul rulează
+// Verificare server
 app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-// Rutele resursei principale
+// Rutele aplicatiei
 app.use("/instrumente", instrumenteRouter);
+app.use("/categorii", categoriiRouter);
 
-// Rută necunoscută (404)
+// Ruta inexistenta
 app.use((req, res) => {
-  res.status(404).json({ error: "Ruta nu există" });
+  res.status(404).json({
+    error: "Ruta nu există",
+  });
 });
 
-// Tratare centralizată a erorilor
+// Tratarea erorilor
 app.use((err, req, res, next) => {
+  if (
+    err.code === "ER_NO_REFERENCED_ROW_2" ||
+    err.code === "ER_NO_REFERENCED_ROW"
+  ) {
+    return res.status(400).json({
+      error: "Categoria selectata nu exista",
+    });
+  }
+
   console.error(err);
+
   const status = err.status || 500;
-  res.status(status).json({ error: status === 500 ? "Eroare internă" : err.message });
+
+  res.status(status).json({
+    error: status === 500 ? "Eroare internă" : err.message,
+  });
 });
 
 export default app;

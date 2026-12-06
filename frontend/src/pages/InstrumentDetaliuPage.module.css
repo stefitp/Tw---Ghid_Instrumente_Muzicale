@@ -154,3 +154,116 @@
   font-weight: 600;
   color: var(--text);
 }
+
+
+/* Butoanele de editare si stergere */
+.actionButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.editActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.cancelBtn {
+  padding: 11px 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cancelBtn:hover {
+  border-color: var(--accent);
+}
+
+/* Formularul de editare */
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  margin-bottom: 24px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.editForm h3 {
+  margin: 0;
+  color: var(--text);
+}
+
+.editForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.editForm input:not([type="checkbox"]),
+.editForm select {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.editForm input:focus,
+.editForm select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.editForm .checkboxLabel {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.checkboxLabel input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+}
+
+.actionButtons button,
+.editActions button {
+  min-height: 42px;
+}
+
+@media (max-width: 600px) {
+  .actionButtons,
+  .editActions {
+    flex-direction: column;
+  }
+
+  .actionButtons button,
+  .editActions button {
+    width: 100%;
+  }
+
+  .fields {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .fields dd {
+    margin-bottom: 10px;
+  }
+}
