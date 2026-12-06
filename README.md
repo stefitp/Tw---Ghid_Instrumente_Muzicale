@@ -204,3 +204,80 @@ cd frontend && npm install && npm run dev
 | S9-R6 | README Stage 9 section + AI log | `README.md`, `ai-log/etapa-09.md` | read |
 | S9-R7 | commit `"Stage 9"` pushed | link to the commit | commit history |
 
+
+## Stage 10: MariaDB persistence and complete CRUD
+
+The in-memory Express data store has been replaced with MariaDB running in Docker Compose.
+
+The MusicGuide database contains three relational tables:
+- `users`: demo user used in Stage 10; authentication will be implemented in Stage 11;
+- `categorii`: Acoustic, Electric and Digital;
+- `instrumente`: instrument name, family, learned status, category and owner.
+
+The Express backend connects to MariaDB using `mysql2` and `dotenv`. All database operations use parameterized SQL queries. A `LEFT JOIN` retrieves the category name together with each instrument.
+
+The React frontend supports complete CRUD operations:
+- Create: add a new instrument;
+- Read: display instruments from MariaDB;
+- Update: edit instrument details and learning status;
+- Delete: remove an instrument.
+
+The instrument form supports category selection, and the detail page provides Edit and Delete actions.
+
+### How to run
+
+1. Start Docker Desktop.
+2. In the repository root, copy `.env.example` to `.env` and configure the database passwords.
+3. Start MariaDB:
+
+```bash
+docker compose up -d
+```
+
+4. In `backend/`, copy `.env.example` to `.env`. Use the same database credentials as in the root `.env`.
+5. Install dependencies and start the backend:
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+6. In a separate terminal, install dependencies and start the frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend is available at `http://localhost:5173`.
+The backend API is available at `http://localhost:3001`.
+
+### Status
+
+- [x] Stage 1: static mockup
+- [x] Stage 2: interactive logic
+- [x] Stage 3: Vite and React project
+- [x] Stage 4: component decomposition
+- [x] Stage 5: state management and derived counters
+- [x] Stage 6: data from a mock API
+- [x] Stage 7: form and validation
+- [x] Stage 8: routing and detail page
+- [x] Stage 9: own backend with Express
+- [x] Stage 10: MariaDB persistence and complete CRUD
+- [ ] Stage 11: authentication with JWT
+
+### Verification Table - Stage 10
+
+| ID | Requirement | Where (permalink) | How to check |
+| :--- | :--- | :--- | :--- |
+| S10-R1 | Three relational tables with primary keys and foreign keys | [database/schema.sql](database/schema.sql) | Inspect schema and run `SHOW TABLES` |
+| S10-R2 | Data survives backend and database-container restarts | [docker-compose.yml](docker-compose.yml) | Add an instrument, restart backend and container, refresh |
+| S10-R3 | Instrument list includes category name through LEFT JOIN | [instrumente.js](backend/src/routes/instrumente.js) | Open `/instrumente` and inspect the JSON response |
+| S10-R4 | Add, edit, toggle and delete work in the UI | [InstrumentePage.jsx](frontend/src/pages/InstrumentePage.jsx), [InstrumentDetaliuPage.jsx](frontend/src/pages/InstrumentDetaliuPage.jsx) | Test each operation in the application |
+| S10-R5 | SQL queries use parameters instead of client values | [instrumente.js](backend/src/routes/instrumente.js) | Inspect all SQL queries and their parameters |
+| S10-R6 | Environment files are ignored and the application uses a dedicated database user | [.gitignore](.gitignore), [backend/.env.example](backend/.env.example) | Check `git status` and database connection settings |
+| S10-R7 | Docker Compose starts the database and can reset it to initial data | [docker-compose.yml](docker-compose.yml), [schema.sql](database/schema.sql) | Run `docker compose down -v`, then `docker compose up -d` |
+| S10-R8 | README and AI log document Stage 10 | [README.md](README.md), [etapa-10.md](ai-log/etapa-10.md) | Read both files |
+| S10-R9 | Stage 10 commit is pushed to GitHub | [GitHub commits](https://github.com/stefitp/Tw---Ghid_Instrumente_Muzicale/commits/main) | Inspect commit history |
