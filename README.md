@@ -281,3 +281,88 @@ The backend API is available at `http://localhost:3001`.
 | S10-R7 | Docker Compose starts the database and can reset it to initial data | [docker-compose.yml](docker-compose.yml), [schema.sql](database/schema.sql) | Run `docker compose down -v`, then `docker compose up -d` |
 | S10-R8 | README and AI log document Stage 10 | [README.md](README.md), [etapa-10.md](ai-log/etapa-10.md) | Read both files |
 | S10-R9 | Stage 10 commit is pushed to GitHub | [GitHub commits](https://github.com/stefitp/Tw---Ghid_Instrumente_Muzicale/commits/main) | Inspect commit history |
+
+
+
+## Stage 11: authentication with JWT
+
+MusicGuide now supports user registration, login and logout using JSON Web Tokens (JWT).
+
+Passwords are securely stored as bcrypt hashes and are never returned to the frontend. After login or registration, the backend generates a JWT containing the authenticated user's ID and email.
+
+The frontend uses an AuthContext to manage the current user and authentication state. The token is stored in localStorage and automatically included in protected API requests.
+
+### Authentication and security
+
+- Register: `POST /auth/register`
+- Login: `POST /auth/login`
+- Current user: `GET /auth/me`
+- Logout: handled by the frontend by removing the stored token.
+- Protected routes use the `requireAuth` middleware.
+- Instrument ownership is enforced using `req.user.id`.
+- Users can only view, create, update and delete their own instruments.
+- Requests without a valid token receive `401 Unauthorized`.
+- Access to another user's instrument returns `404 Not Found`.
+
+### How to run
+
+1. Start Docker Desktop and MariaDB:
+
+```bash
+docker compose up -d
+```
+
+2. Configure `backend/.env` using `backend/.env.example`. Make sure `JWT_SECRET` contains a random secret of at least 32 characters and `JWT_EXPIRES_IN` is configured.
+
+3. Start the backend:
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+4. In a separate terminal, start the frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+5. Open `http://localhost:5173`.
+
+### Demo accounts
+
+| Name | Email | Password |
+| :--- | :--- | :--- |
+| Ana Demo | ana@musicguide.local | parola123 |
+| Bogdan Demo | bogdan@musicguide.local | parola123 |
+
+### Status
+
+- [x] Stage 1: static mockup
+- [x] Stage 2: interactive logic
+- [x] Stage 3: Vite and React project
+- [x] Stage 4: component decomposition
+- [x] Stage 5: state management and derived counters
+- [x] Stage 6: data from a mock API
+- [x] Stage 7: form and validation
+- [x] Stage 8: routing and detail page
+- [x] Stage 9: own backend with Express
+- [x] Stage 10: MariaDB persistence and complete CRUD
+- [x] Stage 11: authentication with JWT
+
+### Verification Table - Stage 11
+
+| ID | Requirement | Where (permalink) | How to check |
+| :--- | :--- | :--- | :--- |
+| S11-R1 | Registration creates an account; password stored as bcrypt hash | `backend/src/routes/auth.js` | Inspect `users.parola_hash` in MariaDB |
+| S11-R2 | Wrong password and unknown email return 401 with the same message | `backend/src/routes/auth.js` | Try incorrect password and unknown email |
+| S11-R3 | Protected route returns 401 without a valid token | `backend/src/app.js`, `backend/src/middleware/auth.js` | Request `/instrumente` without a token |
+| S11-R4 | Two users see different instrument lists | `backend/src/routes/instrumente.js` | Login as Ana and Bogdan |
+| S11-R5 | Another user's instrument returns 404 on read, update and delete | `backend/src/routes/instrumente.js` | Use Ana's token on Bogdan's instrument |
+| S11-R6 | `user_id` comes exclusively from `req.user.id` | `backend/src/routes/instrumente.js` | Inspect all CRUD queries |
+| S11-R7 | Refresh keeps the session; logout closes it | `frontend/src/auth/AuthContext.jsx`, `frontend/src/api.js` | Refresh the page, then logout |
+| S11-R8 | README Stage 11 section and AI log | `README.md`, `ai-log/etapa-11.md` | Read both files |
+| S11-R9 | Stage 11 commit is pushed | GitHub commit history | Inspect commit history |
