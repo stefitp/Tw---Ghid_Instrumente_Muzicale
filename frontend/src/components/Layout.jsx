@@ -1,15 +1,19 @@
+
 import { useEffect, useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { fetchInstrumente, updateInstrument } from "../api.js";
 import {
   getTutorialsForInstrument,
   loadProgressMap,
   saveProgressMap,
 } from "../data/tutorialsData.js";
+import { useAuth } from "../auth/AuthContext.jsx";
 import styles from "./Layout.module.css";
 
 function temaInitiala() {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
 }
 
 function playNote(freq) {
@@ -18,10 +22,12 @@ function playNote(freq) {
     const ctx = new AudioContext();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
+
     osc.type = "sine";
     osc.frequency.setValueAtTime(freq, ctx.currentTime);
     gain.gain.setValueAtTime(0.15, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start();
@@ -46,19 +52,24 @@ export default function Layout() {
   const [instrumente, setInstrumente] = useState([]);
   const [progressMap, setProgressMap] = useState(loadProgressMap);
 
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
   useEffect(() => {
     let ignore = false;
+
     fetchInstrumente()
       .then((data) => {
         if (!ignore) setInstrumente(data);
       })
       .catch(() => {});
+
     return () => {
       ignore = true;
     };
   }, []);
 
-  // Bifarea/debifarea unui tutorial video actualizează progresul și sincronizează statusul instrumentului pe server
+  // Bifarea/debifarea unui tutorial actualizeaza progresul
   async function toggleVideoLesson(instrument, lessonKey) {
     const lessons = getTutorialsForInstrument(instrument);
     const currentCompleted = progressMap[instrument.id] || [];
@@ -68,47 +79,66 @@ export default function Layout() {
       ? currentCompleted.filter((k) => k !== lessonKey)
       : [...currentCompleted, lessonKey];
 
-    const nextMap = { ...progressMap, [instrument.id]: updatedCompleted };
+    const nextMap = {
+      ...progressMap,
+      [instrument.id]: updatedCompleted,
+    };
+
     setProgressMap(nextMap);
     saveProgressMap(nextMap);
 
-    // Dacă toate cele 5 tutoriale sunt bifate -> instrumentul devine automat invatat: true
+    // Daca toate tutorialele sunt bifate, instrumentul devine invatat
     const allCompleted = updatedCompleted.length >= lessons.length;
+
     if (instrument.invatat !== allCompleted) {
       try {
         const actualizat = await updateInstrument(instrument.id, {
           invatat: allCompleted,
         });
+
         setInstrumente((prev) =>
-          prev.map((inst) => (inst.id === instrument.id ? actualizat : inst))
+          prev.map((inst) =>
+            inst.id === instrument.id ? actualizat : inst
+          )
         );
       } catch {
-        // Păstrăm progresul local chiar dacă serverul are o eroare temporară
+        // Pastram progresul local daca serverul are o eroare temporara
       }
     }
   }
 
   function navClass({ isActive }) {
-    return isActive ? `${styles.link} ${styles.active}` : styles.link;
+    return isActive
+      ? `${styles.link} ${styles.active}`
+      : styles.link;
   }
 
   function handleTema() {
     const nouaTema = tema === "dark" ? "light" : "dark";
+
     setTema(nouaTema);
     document.documentElement.dataset.theme = nouaTema;
+  }
+
+  function handleLogout() {
+    logout();
+    navigate("/login", { replace: true });
   }
 
   const total = instrumente.length;
   const learned = instrumente.filter((item) => item.invatat).length;
   const toLearn = total - learned;
-  const progressPercent = total > 0 ? Math.round((learned / total) * 100) : 0;
+  const progressPercent =
+    total > 0 ? Math.round((learned / total) * 100) : 0;
 
   return (
     <>
       <header className={styles.header}>
         <div className={styles.topBar}>
           <div className={styles.brand}>
-            <span className={styles.brandLogo} aria-hidden="true">𝄞</span>
+            <span className={styles.brandLogo} aria-hidden="true">
+              𝄞
+            </span>
             <span className={styles.brandName}>MusicGuide</span>
           </div>
 
@@ -117,9 +147,11 @@ export default function Layout() {
               <NavLink to="/" end className={navClass}>
                 Instruments
               </NavLink>
+
               <NavLink to="/tutoriale" className={navClass}>
                 Tutorials
               </NavLink>
+
               <NavLink to="/despre" className={navClass}>
                 About
               </NavLink>
@@ -133,6 +165,20 @@ export default function Layout() {
             >
               {tema === "dark" ? "☀️ Light" : "🌙 Dark"}
             </button>
+
+            <div className={styles.userActions}>
+              <span className={styles.userName}>
+                {user?.nume}
+              </span>
+
+              <button
+                type="button"
+                className={styles.logoutButton}
+                onClick={handleLogout}
+              >
+                Logout
+              </button>
+            </div>
           </div>
         </div>
 
@@ -146,16 +192,24 @@ export default function Layout() {
 
         <div className={styles.headerGrid}>
           <div className={styles.headerLeft}>
-            <span className={styles.badgeSubtext}>ACOUSTIC FREQUENCY</span>
+            <span className={styles.badgeSubtext}>
+              ACOUSTIC FREQUENCY
+            </span>
+
             <h1 className={styles.crazyTitle}>
               Music<span>Guide</span>
             </h1>
+
             <p className={styles.headerSubtitle}>
-              Explore diverse instrument families, monitor your daily practice goals, and test acoustic notes in real-time.
+              Explore diverse instrument families, monitor your daily
+              practice goals, and test acoustic notes in real-time.
             </p>
 
             <div className={styles.miniPiano}>
-              <span className={styles.pianoHint}>Play a quick note:</span>
+              <span className={styles.pianoHint}>
+                Play a quick note:
+              </span>
+
               <div className={styles.pianoKeys}>
                 {PIANO_KEYS.map((k) => (
                   <button
@@ -175,7 +229,10 @@ export default function Layout() {
           <div className={styles.headerRight}>
             <div className={styles.studioWidget}>
               <div className={styles.widgetTop}>
-                <span className={styles.widgetLabel}>LIVE SESSION MONITOR</span>
+                <span className={styles.widgetLabel}>
+                  LIVE SESSION MONITOR
+                </span>
+
                 <div className={styles.soundWave} aria-hidden="true">
                   <span className={`${styles.bar} ${styles.bar1}`}></span>
                   <span className={`${styles.bar} ${styles.bar2}`}></span>
@@ -191,10 +248,12 @@ export default function Layout() {
                   <span className={styles.statValue}>{total}</span>
                   <span className={styles.statLabel}>Total Tracks</span>
                 </div>
+
                 <div className={`${styles.statCard} ${styles.statActive}`}>
                   <span className={styles.statValue}>{toLearn}</span>
                   <span className={styles.statLabel}>In Practice</span>
                 </div>
+
                 <div className={`${styles.statCard} ${styles.statDone}`}>
                   <span className={styles.statValue}>{learned}</span>
                   <span className={styles.statLabel}>Mastered</span>
@@ -204,8 +263,11 @@ export default function Layout() {
               <div className={styles.progressContainer}>
                 <div className={styles.progressHeader}>
                   <span>Mastery Level</span>
-                  <span className={styles.progressPercent}>{progressPercent}%</span>
+                  <span className={styles.progressPercent}>
+                    {progressPercent}%
+                  </span>
                 </div>
+
                 <div className={styles.progressTrack}>
                   <div
                     className={styles.progressFill}

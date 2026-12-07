@@ -29,4 +29,4 @@
 - How to connect an Express backend to MariaDB using `mysql2`.
 - How to use parameterized SQL queries to avoid SQL injection.
 - How to implement complete CRUD operations.
-- How to test data persistence after restarting the backend and database.
+- How to test data persistence after restarting the backend and database.   

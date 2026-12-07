@@ -4,6 +4,8 @@ import cors from "cors";
 
 import instrumenteRouter from "./routes/instrumente.js";
 import categoriiRouter from "./routes/categorii.js";
+import authRouter from "./routes/auth.js";
+import { requireAuth } from "./middleware/auth.js";
 
 const app = express();
 
@@ -20,8 +22,13 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-// Rutele aplicatiei
-app.use("/instrumente", instrumenteRouter);
+// Rutele publice de autentificare
+app.use("/auth", authRouter);
+
+// Rutele protejate - necesita token JWT valid
+app.use("/instrumente", requireAuth, instrumenteRouter);
+
+// Rutele categoriilor
 app.use("/categorii", categoriiRouter);
 
 // Ruta inexistenta

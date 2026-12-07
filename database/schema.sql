@@ -1,7 +1,8 @@
 
 -- =====================================================
--- MUSICGUIDE - ETAPA 10
+-- MUSICGUIDE - ETAPA 11
 -- Baza de date MariaDB
+-- Autentificare si separarea datelor utilizatorilor
 -- =====================================================
 
 SET NAMES utf8mb4;
@@ -64,12 +65,17 @@ CREATE TABLE IF NOT EXISTS instrumente (
 
 
 -- =====================================================
--- 4. DATE INITIALE - UTILIZATOR DEMO
+-- 4. DATE INITIALE - UTILIZATORI DEMO
+-- Parola pentru amandoi: parola123
+-- Hash bcrypt, cost 10
 -- =====================================================
 
 INSERT INTO users (id, nume, email, parola_hash)
 VALUES
-(1, 'Utilizator Demo', 'demo@musicguide.local', 'not-set-until-s11');
+(1, 'Ana Demo', 'ana@musicguide.local',
+ '$2b$10$HFA5AEE1YiIQ3gqqta6b9.yxY9arLAxWj9EVfMuje3PeDMuipcoEC'),
+(2, 'Bogdan Demo', 'bogdan@musicguide.local',
+ '$2b$10$HFA5AEE1YiIQ3gqqta6b9.yX9arLAxWj9EVfMuje3PeDMuipcoEC');
 
 
 -- =====================================================
@@ -90,7 +96,12 @@ VALUES
 INSERT INTO instrumente
 (user_id, categorie_id, nume, familie, invatat)
 VALUES
+-- Instrumentele Anei
 (1, 1, 'Classical Guitar', 'coarde', FALSE),
 (1, 1, 'Acoustic Piano', 'coarde', TRUE),
 (1, 1, 'Tenor Saxophone', 'suflat', FALSE),
-(1, 1, 'Acoustic Drum Kit', 'percutie', FALSE);
+
+-- Instrumentele lui Bogdan
+(2, 2, 'Electric Guitar', 'coarde', TRUE),
+(2, 3, 'Digital Piano', 'coarde', FALSE),
+(2, 1, 'Acoustic Drum Kit', 'percutie', FALSE);
